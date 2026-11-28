@@ -57,6 +57,9 @@
 #include "wired_sensors.h"
 #endif // HAS_WIRED_SENSORS
 
+#ifdef HEATPUMP_ENABLED
+#include "heatpump_control.h"   // Mitsubishi CN105 heat pump (SwiCago/HeatPump)
+#endif
 #ifdef HEATER_ENABLED
 #include "heater_addon.h"
 #endif
@@ -411,6 +414,9 @@ void collectSensorData();
 void transmitBufferedData();
 void connectNetwork();
 void disconnectNetwork();
+#ifdef HEATPUMP_ENABLED
+void publishHeatpumpData();
+#endif
 void handleSystemState();
 
 #if HAS_BLE
@@ -1055,6 +1061,11 @@ void setup() {
     );
 #endif // HAS_BLE
 
+#ifdef HEATPUMP_ENABLED
+    Serial.println("Setup heat pump (CN105)...");
+    heatpump_setup();
+#endif
+
 #ifdef HEATER_ENABLED
     if (deviceConfig.peripherals.heater) {
         heater_addon_setup();
@@ -1235,6 +1246,25 @@ void loop() {
 
 #ifdef HEATER_ENABLED
   if (heaterAddonActive) heater_addon_loop();
+#endif
+
+#ifdef HEATPUMP_ENABLED
+  heatpump_loop();
+  {
+    // Publish on change (at most every 10 s — compressor frequency changes
+    // often) and at least every wake interval.
+    static unsigned long lastHpPublish = 0;
+    static bool hpPending = true;
+    if (heatpump_take_changed()) hpPending = true;
+    unsigned long sinceLast = millis() - lastHpPublish;
+    if (client.connected() &&
+        ((hpPending && sinceLast >= 10000UL) ||
+         sinceLast >= deviceConfig.timing.wake_interval_s * 1000UL)) {
+      publishHeatpumpData();
+      lastHpPublish = millis();
+      hpPending = false;
+    }
+  }
 #endif
 
   // Phase 2: State machine-based operation
@@ -1785,6 +1815,10 @@ void onMqttConnect(PubSubClient& mqttClient, MqttBroker broker) {
     // Subscribe to Ruuvi whitelist management command topic
     String ruuviCmdTopic = String(SITE_ID "/devices/") + deviceId + "/cmd/ruuvi";
     mqttClient.subscribe(ruuviCmdTopic.c_str());
+#endif
+
+#ifdef HEATPUMP_ENABLED
+    mqttClient.subscribe(SITE_ID "/climate/heatpump/control");
 #endif
 
 #ifdef HEATER_ENABLED
@@ -2529,6 +2563,20 @@ void publishDeviceStatus() {
   doc["last_seen"] = getISO8601Timestamp();
   doc["signal_strength_dbm"] = WiFi.RSSI();
   doc["uptime_seconds"] = millis() / 1000;
+#if defined(ESP32)
+  // Why the device last restarted — "brownout" points at a weak power supply.
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON:   doc["reset_reason"] = "poweron";   break;
+    case ESP_RST_SW:        doc["reset_reason"] = "software";  break;
+    case ESP_RST_PANIC:     doc["reset_reason"] = "panic";     break;
+    case ESP_RST_INT_WDT:
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_WDT:       doc["reset_reason"] = "watchdog";  break;
+    case ESP_RST_BROWNOUT:  doc["reset_reason"] = "brownout";  break;
+    case ESP_RST_DEEPSLEEP: doc["reset_reason"] = "deepsleep"; break;
+    default:                doc["reset_reason"] = "other";     break;
+  }
+#endif
   doc["firmware_version"] = FIRMWARE_VERSION;
   #ifdef DEVICE_MODEL
   doc["device_model"] = DEVICE_MODEL;
@@ -3131,6 +3179,27 @@ void connectNetwork() {
     Serial.println("MQTT connection failed");
   }
 }
+
+#ifdef HEATPUMP_ENABLED
+/**
+ * @brief Publish heat pump settings/status to {SITE_ID}/climate/heatpump/data
+ *
+ * Collector stores it in measurements (system "climate", device "heatpump").
+ * Timestamp is omitted before NTP sync so the collector uses receive time.
+ */
+void publishHeatpumpData() {
+  if (!client.connected()) return;
+  JsonDocument doc;
+  String ts = getISO8601Timestamp();
+  if (ts.length() > 0) doc["timestamp"] = ts;
+  doc["device_id"] = "heatpump";
+  doc["source_device"] = deviceId;
+  heatpump_fill_metrics(doc["metrics"].to<JsonObject>());
+  String payload;
+  serializeJson(doc, payload);
+  client.publish(SITE_ID "/climate/heatpump/data", payload.c_str());
+}
+#endif
 
 /**
  * @brief Disconnect from network and turn off WiFi
@@ -4676,6 +4745,26 @@ void handleMqttMessage(char* topic, byte* payload, unsigned int length) {
     return;
   }
 #endif // HAS_BLE
+
+#ifdef HEATPUMP_ENABLED
+  if (String(topic) == SITE_ID "/climate/heatpump/control") {
+    String err;
+    bool ok = heatpump_apply_command(message.c_str(), message.length(), err);
+    if (ok) {
+      LOG_INFO("MQTT", "Heat pump command applied: %s", message.c_str());
+    } else {
+      LOG_INFO("MQTT", "Heat pump command rejected (%s): %s", err.c_str(), message.c_str());
+    }
+    JsonDocument result;
+    result["ok"] = ok;
+    if (!ok) result["error"] = err;
+    String resultPayload;
+    serializeJson(result, resultPayload);
+    client.publish(SITE_ID "/climate/heatpump/result", resultPayload.c_str());
+    if (ok) publishHeatpumpData();
+    return;
+  }
+#endif
 
 #ifdef HEATER_ENABLED
   // Route heater commands — device-specific or shared broadcast topic

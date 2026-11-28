@@ -215,6 +215,10 @@
 #define PIN_NRF24_MOSI               23   // VSPI MOSI
 #define PIN_NRF24_MISO               19   // VSPI MISO
 
+/* Mitsubishi CN105 heat pump — UART2 via BSS138 level shifter (docs/heatpump/) */
+#define PIN_HP_RX                    16   // ← heat pump TX (CN105 pin 4)
+#define PIN_HP_TX                    17   // → heat pump RX (CN105 pin 5)
+
 #elif defined(DEVICE_ESP32_S3_HEADLESS)
 // =============================================================================
 // ESP32-S3 N16R8 headless dev board

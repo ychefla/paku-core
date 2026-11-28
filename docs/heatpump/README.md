@@ -72,6 +72,35 @@ Säännöt: USB kiinni = jumpperi irti. 220 µF/10 V vain 5 V -puolelle. Pistoke
   - `honkaranta/climate/heatpump/control` — komennot
 - Käynnistyssyy (`esp_reset_reason()`) lähetetään MQTT:hen → näkee brownout-resetit, jos virransyöttö ei riitä.
 
+Toteutus: [heatpump_control.cpp](../../paku_core/src/heatpump_control.cpp). Käännös ja flashaus USB:llä (jumpperi irti):
+
+```
+pio run -e honkaranta-hp -t upload
+```
+
+### MQTT
+
+`honkaranta/climate/heatpump/data` (muutoksista, enintään 10 s välein, ja vähintään kerran minuutissa):
+
+```json
+{"device_id":"heatpump","metrics":{"connected":1,"power":1,"mode":"HEAT","target_temp_c":21,
+ "fan":"AUTO","vane":"AUTO","wide_vane":"|","room_temp_c":19.5,"operating":1,"compressor_hz":32}}
+```
+
+`honkaranta/climate/heatpump/control` — mikä tahansa osajoukko kentistä. **Ei retain-lippua**, muuten komento ajettaisiin uudelleen jokaisen uudelleenyhdistyksen jälkeen ja se kumoaisi kaukosäätimellä tehdyt muutokset.
+
+```json
+{"power":"ON","mode":"HEAT","temperature":21,"fan":"AUTO","vane":"AUTO","wide_vane":"|"}
+```
+
+- `temperature` 16–31 °C (CN105:n kautta ei saa asetettua matalampaa ylläpitolämpöä).
+- Virheellinen kenttä hylkää koko komennon. Kirjasto itse vaihtaisi tuntemattoman arvon hiljaa oletukseen.
+- Komento muuttaa vain annetut kentät; muut säilyvät sellaisina kuin lämpöpumppu ne ilmoittaa (myös kaukosäätimellä tehdyt muutokset).
+
+`honkaranta/climate/heatpump/result` — vastaus jokaiseen komentoon: `{"ok":true}` tai `{"ok":false,"error":"…"}`.
+
+Jos lämpöpumppu ei vastaa, yhteyttä yritetään uudelleen minuutin välein (kirjaston yhteydenmuodostus pysäyttää laitteen n. 6 s ajaksi).
+
 ## Asennus sisäyksikköön (MSZ-GE22VA–GE50VA huolto-ohje)
 
 1. Virrat pois ILP:n sulakkeesta.
@@ -85,4 +114,4 @@ Säännöt: USB kiinni = jumpperi irti. 220 µF/10 V vain 5 V -puolelle. Pistoke
 - Varmista R-78K:n pinnijärjestys datalehdestä ja BSS138-levyn silkkipainatus.
 - Jatka CN105-johdot (porrastetut liitokset, kutiste, merkitse 1–5) tai tarkista, mahtuuko elektroniikka turvallisesti sisäyksikköön.
 - Mittaa sisäyksikön ja katon välinen tila rasiaa varten.
-- Firmware paku-coreen.
+- Firmware testattava oikeaa lämpöpumppua vasten (pöytätestissä ilman ILP:tä laite raportoi `connected: 0`).
