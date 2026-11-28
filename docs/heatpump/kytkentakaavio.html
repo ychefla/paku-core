@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ILP-ohjain kytkentäkaavio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tarkka, rauhallinen työpöytäohje juottajalle
+   IDEA: komponentin datalehti / kytkentäpiirustus
+   PICTURE: koko kytkentäkaavio verkkoväreineen, ensimmäisenä
+   COLOUR and TYPE: koboltti otsikkonauha, valkoinen, verkkovärit; Space Grotesk + Inter
+   LAYOUT: nauha, kaavio, sitten taulukot johdoista, osista ja työjärjestyksestä */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#141a2e,#e6e9f2);--mute:light-dark(#5b6478,#9aa3b8);--zone:light-dark(#eef2ff,#141a30);--line:light-dark(#d5dbea,#2a3150);--cob:#1240e0;--part:light-dark(#ffffff,#111628);--pn:light-dark(#9aa3b5,#4a5370)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.strip{background:var(--cob);color:#fff;padding:22px max(5vw,16px) 20px}
+.strip h1{font:700 clamp(26px,3.6vw,40px)/1.08 "Space Grotesk",Inter,sans-serif;margin:0 0 6px;text-wrap:balance}
+.strip p{margin:0;opacity:.9;font-size:15px}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+h2{font:700 22px/1.2 "Space Grotesk",Inter,sans-serif;margin:0 0 12px}
+figure{margin:0}
+.scroll{overflow-x:auto}
+.sch{min-width:960px;max-width:1240px}
+.sch svg{width:100%;height:auto;display:block;color:var(--ink)}
+figcaption{color:var(--mute);font-size:14px;margin-top:10px;max-width:900px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:22px;height:4px;border-radius:2px;display:inline-block}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.panel{background:var(--zone);border-radius:8px;padding:18px 20px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td b{font-weight:700}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.warn{border-left:4px solid #e03131;padding:4px 0 4px 14px;margin:10px 0}
+ol{padding-left:22px;margin:0}ol li{margin-bottom:8px}
+ul{padding-left:20px;margin:0}ul li{margin-bottom:6px}
+.note{color:var(--mute);font-size:14px}
+code{font-size:14px}
+/* SVG classes */
+.part{fill:var(--part);stroke:currentColor;stroke-width:2}
+.mod{fill:var(--zone);stroke:currentColor;stroke-width:1.5}
+.usb{fill:var(--line);stroke:currentColor;stroke-width:1.5}
+.hdr{fill:var(--part);stroke:currentColor;stroke-width:2}
+.jmp{fill:none;stroke:var(--cob);stroke-width:2.5;stroke-dasharray:4 3}
+.pu{stroke:currentColor;stroke-width:1}
+.pn{fill:var(--part);stroke:var(--pn);stroke-width:1}
+svg text{font-family:Inter,Arial,sans-serif;fill:currentColor}
+svg .ttl{font-size:15px;font-weight:700}
+svg .sub,svg .cl,svg .pnum{font-size:12px;fill:var(--mute)}
+svg .pnum{font-size:11px}
+svg .pl{font-size:13px;font-weight:600}
+svg .pnum2{font-size:14px;font-weight:700}
+svg .pe{font-size:11px;fill:var(--pn)}
+svg .pe.on{fill:currentColor;font-weight:700}
+svg .nl{font-size:12px;font-weight:700}
+svg .pol{font-size:14px;font-weight:700}
+svg .wn{font-size:12px;font-weight:700}
+svg .tri{font-size:11px;fill:var(--cob)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .strip{background:#1a2fa0}}
+:root[data-theme=dark] .strip{background:#1a2fa0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header class="strip"><h1>ILP-ohjain: CN105 → ESP32 johdotuskaavio</h1>
+<p>Mitsubishi MSZ-GE25VA · ESP32-WROOM-32D (HW-394A, 30 pinniä) · Honkaranta · vapaa johdotus ilman piirilevyä</p></header>
+<section class="band"><figure><div class="scroll"><div class="sch">
+<svg viewBox="0 0 1200 650" role="img" aria-label="Johdotuskaavio: CN105-liitin, R-78K5.0-hakkuri, jumpperi J1, BSS138-tasonmuunnin ja ESP32-WROOM-32D; jokainen johto osan jalasta toisen osan jalkaan" xmlns="http://www.w3.org/2000/svg">
+<path d="M160,110 L390,110 L390,100" fill="none" stroke="#e03131" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="200" y="104" class="wn" text-anchor="start" fill="#e03131">W1 · 12 V</text>
+<path d="M390,110 L390,140 L399,140" fill="none" stroke="#e03131" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<g stroke="currentColor" stroke-width="2.6"><line x1="399" y1="131" x2="399" y2="149"/><line x1="407" y1="131" x2="407" y2="149"/></g>
+<path d="M407,140 L420,140" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="382" y="146" class="cl" text-anchor="end" >C1 0,1 µF</text>
+<path d="M160,170 L420,170 L420,100" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="200" y="164" class="wn" text-anchor="start" fill="currentColor">W2 · GND</text>
+<path d="M420,150 L520,150 L520,18 L821,18 L821,90" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="530" y="14" class="wn" text-anchor="start" fill="currentColor">W3 · GND</text>
+<circle cx="420" cy="150" r="4.5" fill="currentColor"/>
+<path d="M450,100 L450,110 H514 a6,6 0 0 1 12,0 L560,110" fill="none" stroke="#9c36b5" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="470" y="128" class="wn" text-anchor="start" fill="#9c36b5">W7</text>
+<path d="M160,230 L500,230 L500,190 L560,190" fill="none" stroke="#e8590c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="200" y="224" class="wn" text-anchor="start" fill="#e8590c">W5 · 5 V (ILP)</text>
+<circle cx="540" cy="190" r="4.5" fill="#e8590c"/>
+<path d="M540,190 L540,340 L345,340 L345,470 L380,470" fill="none" stroke="#e8590c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="470" y="334" class="wn" text-anchor="start" fill="#e8590c">W6</text>
+<path d="M160,290 L310,290 L310,410 H339 a6,6 0 0 1 12,0 L380,410" fill="none" stroke="#2f9e44" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="180" y="284" class="wn" text-anchor="start" fill="#2f9e44">W9 · ILP TX</text>
+<path d="M160,350 L290,350 L290,440 H339 a6,6 0 0 1 12,0 L380,440" fill="none" stroke="#d6336c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="180" y="344" class="wn" text-anchor="start" fill="#d6336c">W10 · ILP RX</text>
+<path d="M600,150 L690,150 L690,40 L795,40 L795,90" fill="none" stroke="#9c36b5" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="700" y="34" class="wn" text-anchor="start" fill="#9c36b5">W8 · VIN</text>
+<line x1="795" y1="56" x2="804" y2="56" stroke="#9c36b5" stroke-width="2.4"/>
+<line x1="804" y1="48" x2="804" y2="64" stroke="#9c36b5" stroke-width="2.4"/>
+<path d="M813,48 Q809,56 813,64" fill="none" stroke="currentColor" stroke-width="2.4"/>
+<line x1="810" y1="56" x2="821" y2="56" stroke="currentColor" stroke-width="2.4"/>
+<circle cx="795" cy="56" r="4.5" fill="#9c36b5"/>
+<circle cx="821" cy="56" r="4.5" fill="currentColor"/>
+<line x1="795" y1="76" x2="804" y2="76" stroke="#9c36b5" stroke-width="2.4"/>
+<line x1="804" y1="68" x2="804" y2="84" stroke="#9c36b5" stroke-width="2.4"/>
+<line x1="811" y1="68" x2="811" y2="84" stroke="currentColor" stroke-width="2.4"/>
+<line x1="811" y1="76" x2="821" y2="76" stroke="currentColor" stroke-width="2.4"/>
+<circle cx="795" cy="76" r="4.5" fill="#9c36b5"/>
+<circle cx="821" cy="76" r="4.5" fill="currentColor"/>
+<text x="832" y="60" class="cl" text-anchor="start" >C2 220 µF  (+ → VIN)</text>
+<text x="832" y="80" class="cl" text-anchor="start" >C3 0,1 µF</text>
+<text x="832" y="40" class="cl" text-anchor="start" >juotetaan suoraan VIN- ja GND-pinnien väliin</text>
+<path d="M821,330 L821,500 L600,500" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="640" y="494" class="wn" text-anchor="start" fill="currentColor">W4 · GND</text>
+<path d="M600,410 H789 a6,6 0 0 1 12,0 H815 a6,6 0 0 1 12,0 L925,410 L925,330" fill="none" stroke="#2f9e44" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="640" y="404" class="wn" text-anchor="start" fill="#2f9e44">W11 → RX2</text>
+<path d="M600,440 H789 a6,6 0 0 1 12,0 H815 a6,6 0 0 1 12,0 L951,440 L951,330" fill="none" stroke="#d6336c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="640" y="434" class="wn" text-anchor="start" fill="#d6336c">W12 ← TX2</text>
+<path d="M600,470 L795,470 L795,330" fill="none" stroke="#1c7ed6" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="640" y="464" class="wn" text-anchor="start" fill="#1c7ed6">W13 · 3V3</text>
+<rect x="40" y="70" width="120" height="320" rx="6" class="part"/>
+<text x="100" y="44" class="ttl" text-anchor="middle" >CN105-pistoke</text>
+<text x="100" y="62" class="sub" text-anchor="middle" >PAP-05V-S, johdot 15 cm</text>
+<rect x="155.5" y="105.5" width="9" height="9" style="fill:#e03131" class="pu"/>
+<text x="150" y="114" class="pl" text-anchor="end" >12V</text>
+<text x="60" y="114" class="pnum2" text-anchor="start" >1</text>
+<rect x="155.5" y="165.5" width="9" height="9" style="fill:currentColor" class="pu"/>
+<text x="150" y="174" class="pl" text-anchor="end" >GND</text>
+<text x="60" y="174" class="pnum2" text-anchor="start" >2</text>
+<rect x="155.5" y="225.5" width="9" height="9" style="fill:#e8590c" class="pu"/>
+<text x="150" y="234" class="pl" text-anchor="end" >5V</text>
+<text x="60" y="234" class="pnum2" text-anchor="start" >3</text>
+<rect x="155.5" y="285.5" width="9" height="9" style="fill:#2f9e44" class="pu"/>
+<text x="150" y="294" class="pl" text-anchor="end" >TX</text>
+<text x="60" y="294" class="pnum2" text-anchor="start" >4</text>
+<rect x="155.5" y="345.5" width="9" height="9" style="fill:#d6336c" class="pu"/>
+<text x="150" y="354" class="pl" text-anchor="end" >RX</text>
+<text x="60" y="354" class="pnum2" text-anchor="start" >5</text>
+<text x="54" y="98" class="tri">▲</text>
+<text x="100" y="410" class="sub" text-anchor="middle" >pinni 1 = ▲-merkki</text>
+<rect x="350" y="38" width="140" height="62" rx="4" class="part"/>
+<text x="420" y="60" class="ttl" text-anchor="middle" >R-78K5.0</text>
+<text x="420" y="78" class="sub" text-anchor="middle" >teksti sinuun päin</text>
+<rect x="385.5" y="95.5" width="9" height="9" class="pu" style="fill:#e03131"/>
+<rect x="415.5" y="95.5" width="9" height="9" class="pu" style="fill:currentColor"/>
+<rect x="445.5" y="95.5" width="9" height="9" class="pu" style="fill:#9c36b5"/>
+<text x="386" y="124" class="pnum" text-anchor="end" >1</text>
+<text x="432" y="124" class="pnum" text-anchor="start" >2</text>
+<text x="458" y="124" class="pnum" text-anchor="start" >3</text>
+<rect x="560" y="90" width="40" height="120" rx="6" class="part"/>
+<text x="580" y="82" class="ttl" text-anchor="middle">J1</text>
+<circle cx="580" cy="110" r="7" class="hdr"/>
+<circle cx="580" cy="150" r="7" class="hdr"/>
+<circle cx="580" cy="190" r="7" class="hdr"/>
+<rect x="572" y="102" width="16" height="56" rx="4" class="jmp"/>
+<text x="594" y="114" class="pnum2" text-anchor="start" >C</text>
+<text x="594" y="154" class="pnum2" text-anchor="start" >B</text>
+<text x="594" y="194" class="pnum2" text-anchor="start" >A</text>
+<text x="616" y="226" class="sub" text-anchor="start" >PEC03SAAN</text>
+<text x="616" y="244" class="cl" text-anchor="start" >C = R-78K 5V</text>
+<text x="616" y="260" class="cl" text-anchor="start" >B = ESP VIN</text>
+<text x="616" y="276" class="cl" text-anchor="start" >A = CN105 5V</text>
+<text x="616" y="294" class="cl" text-anchor="start" >kuvassa B–C</text>
+<rect x="380" y="385" width="220" height="235" rx="6" class="part"/>
+<text x="490" y="374" class="ttl" text-anchor="middle" >SparkFun BSS138 · BOB-12009</text>
+<rect x="375.5" y="405.5" width="9" height="9" class="pu" style="fill:#2f9e44"/>
+<text x="390" y="414" class="pl" text-anchor="start" >HV1</text>
+<rect x="595.5" y="405.5" width="9" height="9" class="pu" style="fill:#2f9e44"/>
+<text x="590" y="414" class="pl" text-anchor="end" >LV1</text>
+<rect x="375.5" y="435.5" width="9" height="9" class="pu" style="fill:#d6336c"/>
+<text x="390" y="444" class="pl" text-anchor="start" >HV2</text>
+<rect x="595.5" y="435.5" width="9" height="9" class="pu" style="fill:#d6336c"/>
+<text x="590" y="444" class="pl" text-anchor="end" >LV2</text>
+<rect x="375.5" y="465.5" width="9" height="9" class="pu" style="fill:#e8590c"/>
+<text x="390" y="474" class="pl" text-anchor="start" >HV</text>
+<rect x="595.5" y="465.5" width="9" height="9" class="pu" style="fill:#1c7ed6"/>
+<text x="590" y="474" class="pl" text-anchor="end" >LV</text>
+<rect x="375.5" y="495.5" width="9" height="9" class="pn" style=""/>
+<text x="390" y="504" class="pl" text-anchor="start" >GND</text>
+<rect x="595.5" y="495.5" width="9" height="9" class="pu" style="fill:currentColor"/>
+<text x="590" y="504" class="pl" text-anchor="end" >GND</text>
+<rect x="375.5" y="525.5" width="9" height="9" class="pn" style=""/>
+<text x="390" y="534" class="pl" text-anchor="start" >HV3</text>
+<rect x="595.5" y="525.5" width="9" height="9" class="pn" style=""/>
+<text x="590" y="534" class="pl" text-anchor="end" >LV3</text>
+<rect x="375.5" y="555.5" width="9" height="9" class="pn" style=""/>
+<text x="390" y="564" class="pl" text-anchor="start" >HV4</text>
+<rect x="595.5" y="555.5" width="9" height="9" class="pn" style=""/>
+<text x="590" y="564" class="pl" text-anchor="end" >LV4</text>
+<text x="490" y="592" class="cl" text-anchor="middle" >Juota johdot suoraan levyn reikiin.</text>
+<text x="490" y="608" class="cl" text-anchor="middle" >HV-puolen GND jää tyhjäksi.</text>
+<rect x="770" y="90" width="410" height="240" rx="8" class="part"/>
+<rect x="770" y="170" width="40" height="80" rx="4" class="usb"/>
+<text x="790" y="264" class="sub" text-anchor="middle" >USB-C</text>
+<rect x="1010" y="125" width="150" height="170" rx="4" class="mod"/>
+<text x="1085" y="205" class="ttl" text-anchor="middle" >ESP32-</text>
+<text x="1085" y="223" class="ttl" text-anchor="middle" >WROOM-32D</text>
+<text x="900" y="200" class="sub" text-anchor="middle" >HW-394A</text>
+<text x="900" y="218" class="sub" text-anchor="middle" >30-pin devkit</text>
+<rect x="790.5" y="85.5" width="9" height="9" class="pu" style="fill:#9c36b5"/>
+<text x="795" y="110" class="pe on" text-anchor="middle" >VIN</text>
+<rect x="816.5" y="85.5" width="9" height="9" class="pu" style="fill:currentColor"/>
+<text x="821" y="110" class="pe on" text-anchor="middle" >GND</text>
+<rect x="842.5" y="85.5" width="9" height="9" class="pn" style=""/>
+<text x="847" y="110" class="pe" text-anchor="middle" >D13</text>
+<rect x="868.5" y="85.5" width="9" height="9" class="pn" style=""/>
+<text x="873" y="110" class="pe" text-anchor="middle" >D12</text>
+<rect x="894.5" y="85.5" width="9" height="9" class="pn" style=""/>
+<text x="899" y="110" class="pe" text-anchor="middle" >D14</text>
+<rect x="920.5" y="85.5" width="9" height="9" class="pn" style=""/>
+<text x="925" y="110" class="pe" text-anchor="middle" >D27</text>
+<rect x="946.5" y="85.5" width="9" height="9" class="pn" style=""/>
+<text x="951" y="110" class="pe" text-anchor="middle" >D26</text>
+<rect x="972.5" y="85.5" width="9" height="9" class="pn" style=""/>
+<text x="977" y="110" class="pe" text-anchor="middle" >D25</text>
+<rect x="998.5" y="85.5" width="9" height="9" class="pn" style=""/>
+<text x="1003" y="110" class="pe" text-anchor="middle" >D33</text>
+<rect x="1024.5" y="85.5" width="9" height="9" class="pn" style=""/>
+<text x="1029" y="110" class="pe" text-anchor="middle" >D32</text>
+<rect x="1050.5" y="85.5" width="9" height="9" class="pn" style=""/>
+<text x="1055" y="110" class="pe" text-anchor="middle" >D35</text>
+<rect x="1076.5" y="85.5" width="9" height="9" class="pn" style=""/>
+<text x="1081" y="110" class="pe" text-anchor="middle" >D34</text>
+<rect x="1102.5" y="85.5" width="9" height="9" class="pn" style=""/>
+<text x="1107" y="110" class="pe" text-anchor="middle" >VN</text>
+<rect x="1128.5" y="85.5" width="9" height="9" class="pn" style=""/>
+<text x="1133" y="110" class="pe" text-anchor="middle" >VP</text>
+<rect x="1154.5" y="85.5" width="9" height="9" class="pn" style=""/>
+<text x="1159" y="110" class="pe" text-anchor="middle" >EN</text>
+<rect x="790.5" y="325.5" width="9" height="9" class="pu" style="fill:#1c7ed6"/>
+<text x="795" y="316" class="pe on" text-anchor="middle" >3V3</text>
+<rect x="816.5" y="325.5" width="9" height="9" class="pu" style="fill:currentColor"/>
+<text x="821" y="316" class="pe on" text-anchor="middle" >GND</text>
+<rect x="842.5" y="325.5" width="9" height="9" class="pn" style=""/>
+<text x="847" y="316" class="pe" text-anchor="middle" >D15</text>
+<rect x="868.5" y="325.5" width="9" height="9" class="pn" style=""/>
+<text x="873" y="316" class="pe" text-anchor="middle" >D2</text>
+<rect x="894.5" y="325.5" width="9" height="9" class="pn" style=""/>
+<text x="899" y="316" class="pe" text-anchor="middle" >D4</text>
+<rect x="920.5" y="325.5" width="9" height="9" class="pu" style="fill:#2f9e44"/>
+<text x="925" y="316" class="pe on" text-anchor="middle" >D16</text>
+<rect x="946.5" y="325.5" width="9" height="9" class="pu" style="fill:#d6336c"/>
+<text x="951" y="316" class="pe on" text-anchor="middle" >D17</text>
+<rect x="972.5" y="325.5" width="9" height="9" class="pn" style=""/>
+<text x="977" y="316" class="pe" text-anchor="middle" >D5</text>
+<rect x="998.5" y="325.5" width="9" height="9" class="pn" style=""/>
+<text x="1003" y="316" class="pe" text-anchor="middle" >D18</text>
+<rect x="1024.5" y="325.5" width="9" height="9" class="pn" style=""/>
+<text x="1029" y="316" class="pe" text-anchor="middle" >D19</text>
+<rect x="1050.5" y="325.5" width="9" height="9" class="pn" style=""/>
+<text x="1055" y="316" class="pe" text-anchor="middle" >D21</text>
+<rect x="1076.5" y="325.5" width="9" height="9" class="pn" style=""/>
+<text x="1081" y="316" class="pe" text-anchor="middle" >RX0</text>
+<rect x="1102.5" y="325.5" width="9" height="9" class="pn" style=""/>
+<text x="1107" y="316" class="pe" text-anchor="middle" >TX0</text>
+<rect x="1128.5" y="325.5" width="9" height="9" class="pn" style=""/>
+<text x="1133" y="316" class="pe" text-anchor="middle" >D22</text>
+<rect x="1154.5" y="325.5" width="9" height="9" class="pn" style=""/>
+<text x="1159" y="316" class="pe" text-anchor="middle" >D23</text>
+<text x="925" y="298" class="nl" text-anchor="middle" fill="#2f9e44">RX2</text>
+<text x="953" y="298" class="nl" text-anchor="middle" fill="#d6336c">TX2</text>
+</svg></div></div>
+<figcaption>Kaavio on piirretty niin kuin se johdotetaan: jokainen viiva on yksi fyysinen johto (W1–W13), joka kulkee osan jalasta tai reiästä toiseen. Täytetty piste tarkoittaa, että samaan jalkaan juotetaan useampi johto tai kondensaattorin jalka. Kaarihyppy tarkoittaa, että johdot vain ristevät. Leveä kaavio vierii sivuttain kapealla näytöllä.</figcaption>
+<div class="legend">
+<span><i style="background:#e03131"></i>12 V (CN105)</span>
+<span><i style="background:#e8590c"></i>5 V ILP:n logiikka</span>
+<span><i style="background:#9c36b5"></i>5 V ESP:n VIN</span>
+<span><i style="background:#1c7ed6"></i>3,3 V</span>
+<span><i style="background:#2f9e44"></i>ILP TX → ESP RX2</span>
+<span><i style="background:#d6336c"></i>ESP TX2 → ILP RX</span>
+<span><i style="background:currentColor"></i>GND</span></div>
+</figure></section>
+
+<section class="band" style="padding-top:0"><div class="grid2">
+<div class="panel"><h2>Jumpperi J1</h2>
+<table><thead><tr><th>Asento</th><th>ESP saa virtansa</th></tr></thead><tbody>
+<tr><td><b>A–B</b></td><td>Suoraan CN105:n 5 V:sta (pinni 3)</td></tr>
+<tr><td><b>B–C</b></td><td>CN105:n 12 V:sta R-78K:n kautta (suositus)</td></tr>
+<tr><td><b>Irti</b></td><td>USB-C:stä: flashaus ja pöytätestaus</td></tr>
+</tbody></table>
+<p class="note">Irrotettu jumpperi säilytetään yhden pinnin varassa, ettei se jää vahingossa väärään asentoon.</p></div>
+<div class="panel"><h2>Ehdottomat säännöt</h2>
+<p class="warn"><b>USB-kaapeli kiinni = jumpperi irti.</b> USB:n ja CN105:n 5 V eivät saa koskaan kohdata.</p>
+<p class="warn"><b>220 µF / 10 V vain 5 V -puolelle.</b> Ei koskaan 12 V -linjaan.</p>
+<p class="warn"><b>Pistoke ILP:hen vain virrattomana.</b> Katkaise sisäyksikön virta sulakkeesta.</p>
+<p class="note">GND ja tasonmuuntimen HV-referenssi kytketään suoraan, ei jumpperin kautta. GND:n on oltava yhteinen myös USB-virralla, jotta UART toimii.</p></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><h2>Johtolista</h2>
+<table class="stack"><thead><tr><th>Nro</th><th>Mistä</th><th>Mihin</th><th>Signaali</th><th>Huom.</th></tr></thead><tbody>
+<tr><td>W1</td><td>CN105 pinni 1</td><td>R-78K pinni 1 (Vin)</td><td><span class="sw" style="background:#e03131"></span>12 V</td><td>C1 0,1 µF R-78K:n pinnien 1 ja 2 väliin, suoraan jalkoihin</td></tr>
+<tr><td>W2</td><td>CN105 pinni 2</td><td>R-78K pinni 2 (GND)</td><td><span class="sw" style="background:currentColor"></span>GND</td><td>Samaan jalkaan W3 ja C1</td></tr>
+<tr><td>W3</td><td>R-78K pinni 2</td><td>ESP GND (ylärivi, VIN:n vieressä)</td><td><span class="sw" style="background:currentColor"></span>GND</td><td>Samaan pinniin C2:n ja C3:n miinusjalat</td></tr>
+<tr><td>W4</td><td>ESP GND (alarivi, 3V3:n vieressä)</td><td>BSS138 GND (LV-puoli)</td><td><span class="sw" style="background:currentColor"></span>GND</td><td>Kulkee W13:n rinnalla; BSS:n HV-puolen GND jää tyhjäksi</td></tr>
+<tr><td>W5</td><td>CN105 pinni 3</td><td>J1 pinni A</td><td><span class="sw" style="background:#e8590c"></span>5 V (ILP)</td><td>Ketjutetaan J1:n A-pinnin kautta</td></tr>
+<tr><td>W6</td><td>J1 pinni A</td><td>BSS138 HV</td><td><span class="sw" style="background:#e8590c"></span>5 V (ILP)</td><td>Tasonmuuntimen 5 V -referenssi</td></tr>
+<tr><td>W7</td><td>R-78K pinni 3 (Vout)</td><td>J1 pinni C</td><td><span class="sw" style="background:#9c36b5"></span>+5 V</td><td></td></tr>
+<tr><td>W8</td><td>J1 pinni B (keski)</td><td>ESP VIN</td><td><span class="sw" style="background:#9c36b5"></span>VIN</td><td>C2 220 µF (+ VIN:iin) ja C3 0,1 µF VIN–GND, ESP:n pinnien viereen</td></tr>
+<tr><td>W9</td><td>CN105 pinni 4 (TX)</td><td>BSS138 HV1</td><td><span class="sw" style="background:#2f9e44"></span>ILP TX</td><td>5 V logiikka</td></tr>
+<tr><td>W10</td><td>CN105 pinni 5 (RX)</td><td>BSS138 HV2</td><td><span class="sw" style="background:#d6336c"></span>ILP RX</td><td>5 V logiikka</td></tr>
+<tr><td>W11</td><td>BSS138 LV1</td><td>ESP D16 (RX2)</td><td><span class="sw" style="background:#2f9e44"></span>→ ESP RX</td><td>Alarivi, kuudes pinni vasemmalta</td></tr>
+<tr><td>W12</td><td>BSS138 LV2</td><td>ESP D17 (TX2)</td><td><span class="sw" style="background:#d6336c"></span>ESP TX →</td><td>Alarivi, seitsemäs pinni vasemmalta</td></tr>
+<tr><td>W13</td><td>BSS138 LV</td><td>ESP 3V3</td><td><span class="sw" style="background:#1c7ed6"></span>3,3 V</td><td>Alarivi, ensimmäinen pinni</td></tr>
+</tbody></table>
+<p class="note">CN105-johdot W1, W2, W5, W9 ja W10 ovat APAPA22K305-johtojen puolikkaita (noin 15 cm): leikkaa keskeltä, paina pinni PAP-koteloon ja merkitse numeroilla 1–5. Muut johdot mahdollisimman lyhyiksi, 5–10 cm, monisäikeistä johtoa.</p>
+</section>
+
+
+<section class="band" style="padding-top:0"><h2>Juotospisteet</h2>
+<p class="note" style="margin-top:0">Mitä kuhunkin jalkaan, reikään tai pinniin tulee. Juota saman pisteen johdot yhdellä kertaa ja laita kutistesukka ennen juottamista.</p>
+<table class="stack"><thead><tr><th>Piste</th><th>Siihen juotetaan</th><th>Määrä</th></tr></thead><tbody>
+<tr><td>R-78K pinni 1 (Vin)</td><td>W1 + C1:n toinen jalka</td><td>2</td></tr>
+<tr><td>R-78K pinni 2 (GND)</td><td>W2 + W3 + C1:n toinen jalka</td><td>3</td></tr>
+<tr><td>R-78K pinni 3 (Vout)</td><td>W7</td><td>1</td></tr>
+<tr><td>J1 A</td><td>W5 + W6</td><td>2</td></tr>
+<tr><td>J1 B (keski)</td><td>W8</td><td>1</td></tr>
+<tr><td>J1 C</td><td>W7</td><td>1</td></tr>
+<tr><td>ESP VIN (ylärivi 1.)</td><td>W8 + C2:n plusjalka + C3</td><td>3</td></tr>
+<tr><td>ESP GND (ylärivi 2.)</td><td>W3 + C2:n miinusjalka + C3</td><td>3</td></tr>
+<tr><td>ESP 3V3 (alarivi 1.)</td><td>W13</td><td>1</td></tr>
+<tr><td>ESP GND (alarivi 2.)</td><td>W4</td><td>1</td></tr>
+<tr><td>ESP D16 (alarivi 6.)</td><td>W11</td><td>1</td></tr>
+<tr><td>ESP D17 (alarivi 7.)</td><td>W12</td><td>1</td></tr>
+<tr><td>BSS138 HV · HV1 · HV2</td><td>W6 · W9 · W10</td><td>1 kukin</td></tr>
+<tr><td>BSS138 LV · LV1 · LV2 · GND (LV)</td><td>W13 · W11 · W12 · W4</td><td>1 kukin</td></tr>
+</tbody></table></section>
+
+<section class="band" style="padding-top:0"><div class="grid2">
+<div class="panel"><h2>Kolme nippua</h2><ol>
+<li><b>CN105-kaapeli:</b> pistoke ja johdot W1, W2, W5, W9, W10. Kierrä johdot kevyesti yhteen.</li>
+<li><b>Virtapaketti:</b> R-78K, C1 ja J1. Liimaa J1 kuumaliimalla R-78K:n kylkeen niin, että jumpperin puoli jää vapaaksi.</li>
+<li><b>ESP-paketti:</b> ESP-lankku, C2, C3 ja BSS138. Teippaa lankun taustapuolelle eristysteippi ja liimaa BSS138 sen päälle pinnirivien väliin.</li>
+</ol>
+<p class="note">Jokainen nippu testataan ennen kuin ne yhdistetään.</p></div>
+<div class="panel"><h2>Kutiste ja kuumaliima</h2><ul>
+<li>Kutistesukka jokaiseen juotokseen. R-78K:n jalkoihin oma sukka kullekin ja koko pakettiin vielä yksi iso.</li>
+<li>ESP:n pinneihin: kierrä johdin pinnin ympäri ja juota. Pinnien väliin tippa kuumaliimaa vasta testauksen jälkeen.</li>
+<li>Vedonpoisto: liimaa johtonippu lankkuun noin 1 cm juotoksista, jotta juotokset eivät kanna johtojen painoa.</li>
+<li>Älä liimaa ESP-moduulin antenniosan päälle, USB-liittimeen tai J1:n jumpperin puolelle.</li>
+<li>Kuumaliima pehmenee lämmössä, joten kokonaisuus kannattaa sijoittaa ILP:n ulkopuolelle pieneen rasiaan, kauas puhaltimesta ja kondenssivedestä.</li>
+</ul></div>
+</div></section>
+<section class="band" style="padding-top:0"><h2>Osaluettelo</h2>
+<table class="stack"><thead><tr><th>Viite</th><th>Osa</th><th>DigiKey</th><th>Kpl käytössä / tilattu</th></tr></thead><tbody>
+<tr><td>CN105-pistoke</td><td>JST PAP-05V-S, 5-pin kotelo 2,0 mm</td><td>455-1489-ND</td><td>1 / 3</td></tr>
+<tr><td>Johdot</td><td>JST APAPA22K305, SPHD-pinni molemmissa päissä, 305 mm</td><td>455-3086-ND</td><td>3 johtoa (5 puolikasta) / 10</td></tr>
+<tr><td>U1</td><td>Recom R-78K5.0-1.0, hakkuri 5 V 1 A</td><td>945-R-78K5.0-1.0-ND</td><td>1 / 1</td></tr>
+<tr><td>U2</td><td>SparkFun BOB-12009 BSS138 -tasonmuunnin, 4 kanavaa</td><td>1568-12009-ND</td><td>1 / 2</td></tr>
+<tr><td>J1</td><td>Sullins PEC03SAAN, 3-pin piikkirima 2,54 mm</td><td>S9000-ND (jumpperi) · PEC03SAAN</td><td>1 + 1 jumpperi / 1 + 2</td></tr>
+<tr><td>C1, C3</td><td>Vishay K104K15X7RF5TL2, 0,1 µF 50 V X7R</td><td>BC1084CT-ND</td><td>2 / 4</td></tr>
+<tr><td>C2</td><td>Würth 860240273005, 220 µF 10 V elektrolyytti</td><td>732-9310-1-ND</td><td>1 / 3</td></tr>
+<tr><td>MCU</td><td>ESP32-WROOM-32D devkit HW-394A (CH340C, USB-C)</td><td>oma</td><td>1</td></tr>
+</tbody></table></section>
+
+<section class="band" style="padding-top:0"><div class="grid2">
+<div class="panel"><h2>Työjärjestys</h2><ol>
+<li>CN105-kaapeli: viisi johdon puolikasta PAP-koteloon, vetotesti jokaiselle pinnille.</li>
+<li>Virtapaketti: C1 R-78K:n jalkoihin 1–2, sitten W1, W2, W3 ja W7 sekä J1. Testaa syöttämällä 12 V johtoihin W1 ja W2 ja mittaa J1:n C-pinnistä 5,0 V.</li>
+<li>ESP-paketti: C2 ja C3 ylärivin VIN- ja GND-pinnien väliin (elektrolyytin pitkä jalka VIN:iin), sitten W4, W11, W12 ja W13 BSS138:aan.</li>
+<li>Yhdistä niput: W5 ja W6 J1:n A-pinniin, W8 J1:n B:stä VIN:iin, W9 ja W10 BSS138:aan.</li>
+<li>Mittaa summerilla, ettei 12 V, 5 V, 3,3 V ja GND ole oikosulussa keskenään.</li>
+<li>Pöytätesti: jumpperi irti ja flashaus USB:llä. Sitten USB irti, 12 V W1:een ja W2:een ja jumpperi B–C.</li>
+<li>Vasta toimivan testin jälkeen kuumaliimat ja vedonpoisto.</li>
+<li>Mökillä: virrat pois sulakkeesta, sisäyksikkö auki, mittaa CN105 (2→1 ≈ 12 V, 2→3 ≈ 5 V), virrat pois, pistoke ja jumpperi paikalleen.</li>
+</ol></div>
+<div class="panel"><h2>Tarkista ennen juottamista</h2><ul>
+<li><b>R-78K:n pinnijärjestys</b> datalehdestä. Kaaviossa on 7805-yhteensopiva järjestys 1 = Vin, 2 = GND, 3 = Vout.</li>
+<li><b>BSS138-levyn silkkipainatus.</b> Kaaviossa on SparkFunin järjestys HV1, HV2, HV, GND, HV3, HV4 (ja vastaavasti LV).</li>
+<li><b>CN105:n pinni 1</b> mittaamalla. Johtojen värit vaihtelevat, joten niihin ei voi luottaa.</li>
+<li><b>Firmware:</b> UART2, 2400 baud, 8E1, RX = GPIO16, TX = GPIO17.</li>
+</ul></div>
+</div></section>
+</body></html>
