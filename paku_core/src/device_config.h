@@ -46,7 +46,9 @@
 // =============================================================================
 #if defined(DEVICE_LILYGO_T_DISPLAY_S3)
     #define DEVICE_NAME "LilyGo T-Display S3"
+    #ifndef DEVICE_MODEL  // build flag (= OTA model / PlatformIO env) wins
     #define DEVICE_MODEL "lilygo-t-display-s3"
+    #endif
     #define MCU_ESP32_S3 1      // MCU type indicator for future MCU-specific code
     #define HAS_DISPLAY 1
     #define HAS_TOUCH 1
@@ -71,7 +73,9 @@
 // RGB LCD driver implemented via WaveshareHAL + PakuGUI libraries.
 #elif defined(DEVICE_WAVESHARE_LCD_4_3)
     #define DEVICE_NAME "Waveshare LCD 4.3\""
+    #ifndef DEVICE_MODEL  // build flag (= OTA model / PlatformIO env) wins
     #define DEVICE_MODEL "waveshare-s3-touch-lcd-43"
+    #endif
     #define MCU_ESP32_S3 1
     #define HAS_DISPLAY 0       // TFT_eSPI SPI display (not used — see HAS_RGB_LCD)
     #define HAS_TOUCH 0         // CST mutual touch (not used — GT911 via HAS_RGB_LCD)
@@ -95,7 +99,9 @@
 // RGB LCD driver implemented via WaveshareHAL + PakuGUI libraries.
 #elif defined(DEVICE_WAVESHARE_LCD_5)
     #define DEVICE_NAME "Waveshare LCD 5\""
+    #ifndef DEVICE_MODEL  // build flag (= OTA model / PlatformIO env) wins
     #define DEVICE_MODEL "waveshare-s3-touch-lcd-5"
+    #endif
     #define MCU_ESP32_S3 1
     #define HAS_DISPLAY 0       // TFT_eSPI SPI display (not used — see HAS_RGB_LCD)
     #define HAS_TOUCH 0         // CST mutual touch (not used — GT911 via HAS_RGB_LCD)
@@ -132,7 +138,9 @@
 // =============================================================================
 #elif defined(DEVICE_ESP32_CH340C_30PIN)
     #define DEVICE_NAME "ESP32 CH340C 30PIN"
+    #ifndef DEVICE_MODEL  // build flag (= OTA model / PlatformIO env) wins
     #define DEVICE_MODEL "esp32-ch340c-30pin"
+    #endif
     #define MCU_ESP32 1         // MCU type indicator for future MCU-specific code
     #define HAS_DISPLAY 0
     #define HAS_TOUCH 0
@@ -152,7 +160,9 @@
 // =============================================================================
 #elif defined(DEVICE_ESP8266_WIRED_SENSORS)
     #define DEVICE_NAME "ESP8266 DS18B20 Sensor"
+    #ifndef DEVICE_MODEL  // build flag (= OTA model / PlatformIO env) wins
     #define DEVICE_MODEL "esp8266-wired-sensors"
+    #endif
     #define MCU_ESP8266 1       // MCU type indicator for ESP8266-specific code
     #define HAS_DISPLAY 0
     #define HAS_TOUCH 0
